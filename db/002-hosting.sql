@@ -1,0 +1,10 @@
+alter table team_notes alter column id drop default, alter column id type text using id::text, alter column id set default gen_random_uuid()::text;
+alter table itinerary_items alter column cost type text using cost::text, drop column currency, drop column supplier_token, add column sort numeric not null default 0;
+alter table suppliers add column portal_token text not null unique default replace(gen_random_uuid()::text,'-','');
+alter table users add column password_hash text, add column invite_hash text unique, add column invite_expires timestamptz;
+create table sessions(hash text primary key, kind text not null check(kind in ('team','guest','supplier')), ref text not null, expires_at timestamptz not null, created_at timestamptz not null default now());
+create table login_attempts(key text not null, at timestamptz not null default now());
+create index on login_attempts(key,at);
+create table sent_marks(id text primary key, marked_by text, marked_at timestamptz not null default now());
+create table photos(id text primary key, mime text not null, data bytea not null, created_at timestamptz not null default now());
+alter table sessions enable row level security; alter table login_attempts enable row level security; alter table sent_marks enable row level security; alter table photos enable row level security;
