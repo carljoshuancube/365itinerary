@@ -18,7 +18,7 @@ const bad = (m, s = 400) => { throw Object.assign(Error(m), { http: s }); };
 // app field -> column:kind
 const M = {
   brand: ['brands', 'name logo wa=whatsapp:tel email web=website ord=sort:numeric'],
-  trip: ['trips', 'title brand=brand_id tag=brand_tag place start=start_date:date end=end_date:date stay status size=group_size:int img=image demo=is_demo:boolean'],
+  trip: ['trips', 'title brand=brand_id tag=brand_tag place start=start_date:date end=end_date:date stay status size=group_size:int img=image demo=is_demo:boolean wx=weather_at'],
   guest: ['guests', 'name=full_name trip=trip_id role phone:tel email dietary notes=vip_notes photo ord=sort:numeric joined=whatsapp_optin_at:ms tok=join_token:ro'],
   vendor: ['suppliers', 'name cat=category:item_type contact=contact_person wa=whatsapp email web=website about img=image hours=reconfirm_hours:n0 demo=is_demo:boolean ord=sort:numeric tok=portal_token:ro'],
   item: ['itinerary_items', 'title type:item_type trip=trip_id date=item_date:date start=start_time:time end=end_time:time loc=location meet=meeting_point map=map_url dir=flight_direction fno=flight_number from=flight_from to=flight_to term=terminal driver=driver_name dtel=driver_phone car=vehicle plate=number_plate tbc=time_to_check:boolean img=image pax=guest_count:int dress bring note vendor=supplier_id vst=provider_status:provider_status ref=booking_ref reply=supplier_reply cost pay=payment_status contact=day_contact ctel=day_contact_phone req=special_requests priv=private_notes ord=sort:numeric'],
@@ -106,6 +106,23 @@ async function limit(key, n) {
 const pass = p => { if (typeof p != 'string' || p.length < 10 || p.length > 200) bad('Use a password of at least 10 characters.'); return pw(p); };
 const J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 
+// Forecasts come from MET Norway (CC BY 4.0). Their terms ask for a named app, 4 decimals at most and no repeat before Expires.
+const WX = process.env.WX_URL || 'https://api.met.no/weatherapi/locationforecast/2.0/complete';
+async function weather(me, u) {
+  const n = k => u.get(k) ? Math.round(+u.get(k) * 100) / 100 : NaN, la = n('lat'), lo = n('lon'); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) bad('Choose a place first.');
+  const id = la + ',' + lo, c = (await rows('select data,modified,expires_at>now() ok from weather_cache where id=$1', [id]))[0]; if (c?.ok) return c.data;
+  const k = 'w:' + me.kind + me.ref; await limit(k, 60); await q('insert into login_attempts(key) values($1)', [k]);
+  try {
+    const r = await fetch(`${WX}?lat=${la}&lon=${lo}`, { headers: { 'user-agent': '365TravelApp/1.0 https://zim365-concierge.vercel.app', ...(c?.modified ? { 'if-modified-since': c.modified } : {}) }, signal: AbortSignal.timeout(9000) });
+    if (r.status != 304 && !r.ok) throw Error('Forecast source said ' + r.status);
+    const ex = new Date(Math.max(Date.parse(r.headers.get('expires')) || 0, Date.now() + 18e5)).toISOString();
+    if (r.status == 304) { await q('update weather_cache set expires_at=$2::timestamptz where id=$1', [id, ex]); return c.data; }
+    const p = (await r.json()).properties, d = { at: p.meta.updated_at, s: p.timeseries.map(({ time, data: x }) => { const i = x.instant.details, a = x.next_1_hours, b = x.next_6_hours, t = x.next_12_hours; return { t: time, c: i.air_temperature, f: i.apparent_air_temperature, h: i.relative_humidity, w: i.wind_speed, u: i.ultraviolet_index_clear_sky, r1: a?.details?.precipitation_amount, s1: a?.summary?.symbol_code, r6: b?.details?.precipitation_amount, s6: b?.summary?.symbol_code, x: b?.details?.air_temperature_max, n: b?.details?.air_temperature_min, s12: t?.summary?.symbol_code }; }) };
+    await sql({ queries: [{ query: 'insert into weather_cache values($1,$2::jsonb,$3,$4::timestamptz) on conflict(id) do update set data=excluded.data,modified=excluded.modified,expires_at=excluded.expires_at', params: [id, JSON.stringify(d), r.headers.get('last-modified'), ex] }, { query: `delete from weather_cache where expires_at<now()-interval '3 days'`, params: [] }] });
+    return d;
+  } catch (e) { console.error('weather', e.message); return c ? c.data : bad('The forecast is not available right now. Try again in a few minutes.', 502); }
+}
+
 async function route(req) {
   const p = new URL(req.url).pathname.replace(/^\/api/, '').replace(/\/$/, ''), post = req.method == 'POST';
   const ph = /^\/photo\/([a-f0-9]{32})$/.exec(p);
@@ -139,6 +156,7 @@ async function route(req) {
   if (post && p == '/logout') { if (me) await q('delete from sessions where hash=$1', [me.hash]); return J({ ok: 1 }, 200, { 'set-cookie': cookie('', 0) }); }
   if (!me) bad('Sign in first', 401);
   if (p == '/data') return J(await data(me));
+  if (p == '/weather' && !post) return J(await weather(me, new URL(req.url).searchParams));
   if (post && p == '/save') { await save(me, b); return J({ ok: 1 }); }
   if (me.kind != 'team') bad('Not allowed', 403);
   if (p == '/photos') return J(await rows('select id,mime from photos order by created_at'));
