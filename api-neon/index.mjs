@@ -17,7 +17,8 @@ const bad = (m, s = 400) => { throw Object.assign(Error(m), { http: s }); };
 
 // app field -> column:kind
 const M = {
-  trip: ['trips', 'title tag=brand_tag place start=start_date:date end=end_date:date stay status size=group_size:int img=image demo=is_demo:boolean'],
+  brand: ['brands', 'name logo wa=whatsapp:tel email web=website ord=sort:numeric'],
+  trip: ['trips', 'title brand=brand_id tag=brand_tag place start=start_date:date end=end_date:date stay status size=group_size:int img=image demo=is_demo:boolean'],
   guest: ['guests', 'name=full_name trip=trip_id role phone:tel email dietary notes=vip_notes photo ord=sort:numeric joined=whatsapp_optin_at:ms tok=join_token:ro'],
   vendor: ['suppliers', 'name cat=category:item_type contact=contact_person wa=whatsapp email web=website about img=image hours=reconfirm_hours:n0 demo=is_demo:boolean ord=sort:numeric tok=portal_token:ro'],
   item: ['itinerary_items', 'title type:item_type trip=trip_id date=item_date:date start=start_time:time end=end_time:time loc=location meet=meeting_point map=map_url dir=flight_direction fno=flight_number from=flight_from to=flight_to term=terminal driver=driver_name dtel=driver_phone car=vehicle plate=number_plate tbc=time_to_check:boolean img=image pax=guest_count:int dress bring note vendor=supplier_id vst=provider_status:provider_status ref=booking_ref reply=supplier_reply cost pay=payment_status contact=day_contact ctel=day_contact_phone req=special_requests priv=private_notes ord=sort:numeric'],
@@ -58,15 +59,15 @@ async function data(me) {
     const g = (await rows('select * from guests where id=$1', [me.ref]))[0]; if (!g) return [];
     const [t, n, I, V, P] = await Promise.all([rows('select * from trips where id=$1', [g.trip_id]), rows('select count(*) n from guests where trip_id=$1', [g.trip_id]),
       rows(`select i.*, exists(select 1 from item_guests x where x.item_id=i.id) own from itinerary_items i where trip_id=$1 and (not exists(select 1 from item_guests x where x.item_id=i.id) or exists(select 1 from item_guests x where x.item_id=i.id and x.guest_id=$2))`, [g.trip_id, g.id]),
-      rows(`select * from suppliers where id in (select supplier_id from itinerary_items where trip_id=$1) and category='hotel'`, [g.trip_id]), rows('select * from packing_items')]);
+      rows(`select * from suppliers where id in (select supplier_id from itinerary_items where trip_id=$1) and category='hotel'`, [g.trip_id]), rows('select * from packing_items')]), B = await rows('select * from brands where id=$1', [t[0].brand_id]);
     const F = 'title type trip date start end loc meet map dir fno from to term driver dtel car plate tbc img dress bring note vendor'.split(' ');
     return [doc('trip', t[0].id, { ...out('trip', t[0]), size: t[0].group_size || n[0].n }), doc('guest', g.id, out('guest', g, ['name', 'trip', 'phone', 'dietary', 'photo', 'joined'])),
-      ...I.map(r => doc('item', r.id, { ...out('item', r, F), who: r.own ? [g.id] : [] })), ...V.map(r => doc('vendor', r.id, out('vendor', r, ['name', 'cat', 'wa', 'contact']))), ...P.map(r => doc('pack', r.id, out('pack', r))), pub];
+      ...I.map(r => doc('item', r.id, { ...out('item', r, F), who: r.own ? [g.id] : [] })), ...V.map(r => doc('vendor', r.id, out('vendor', r, ['name', 'cat', 'wa', 'contact']))), ...P.map(r => doc('pack', r.id, out('pack', r))), ...B.map(r => doc('brand', r.id, out('brand', r, ['name', 'logo', 'wa', 'email']))), pub];
   }
   const v = (await rows('select * from suppliers where id=$1', [me.ref]))[0]; if (!v) return [];
-  const I = await rows(`select i.*, t.group_size, coalesce((select jsonb_agg(jsonb_build_object('id',g.id,'n',g.full_name,'d',g.dietary) order by g.sort) from guests g where g.trip_id=i.trip_id and (not exists(select 1 from item_guests x where x.item_id=i.id) or exists(select 1 from item_guests x where x.item_id=i.id and x.guest_id=g.id))),'[]') gs, exists(select 1 from item_guests x where x.item_id=i.id) own from itinerary_items i join trips t on t.id=i.trip_id where i.supplier_id=$1 and t.status='Live' and i.item_date>=current_date-1`, [v.id]);
+  const I = await rows(`select i.*, t.group_size, b.name as by, coalesce((select jsonb_agg(jsonb_build_object('id',g.id,'n',g.full_name,'d',g.dietary) order by g.sort) from guests g where g.trip_id=i.trip_id and (not exists(select 1 from item_guests x where x.item_id=i.id) or exists(select 1 from item_guests x where x.item_id=i.id and x.guest_id=g.id))),'[]') gs, exists(select 1 from item_guests x where x.item_id=i.id) own from itinerary_items i join trips t on t.id=i.trip_id left join brands b on b.id=t.brand_id where i.supplier_id=$1 and t.status='Live' and i.item_date>=current_date-1`, [v.id]);
   const F = 'title type date start end loc meet dir fno from to term driver dtel car plate tbc note vendor vst ref reply req contact ctel'.split(' '), D = I.map(r => r.item_date).sort(), G = {};
-  const items = I.map(r => { r.gs.forEach(g => G[g.id] = { trip: 's', name: S.names === false ? 'Guest' : g.n, dietary: g.d || '' }); return doc('item', r.id, { ...out('item', r, F), trip: 's', who: r.gs.map(g => g.id), pax: r.guest_count || (!r.own && r.group_size) || r.gs.length }); });
+  const items = I.map(r => { r.gs.forEach(g => G[g.id] = { trip: 's', name: S.names === false ? 'Guest' : g.n, dietary: g.d || '' }); return doc('item', r.id, { ...out('item', r, F), trip: 's', by: r.by || '', who: r.gs.map(g => g.id), pax: r.guest_count || (!r.own && r.group_size) || r.gs.length }); });
   return [doc('trip', 's', { title: 'Your bookings', start: D[0] || '2026-12-27', end: D.at(-1) || '2026-12-27', status: 'Live' }), doc('vendor', v.id, out('vendor', v, ['name', 'cat'])), ...Object.entries(G).map(([id, d]) => doc('guest', id, d)), ...items, pub];
 }
 
@@ -114,8 +115,8 @@ async function route(req) {
   if (p == '/me') return J(me ? { kind: me.kind, ref: me.ref, name: me.name, role: me.role } : { kind: null });
   if (p == '/photos' && post) {
     if (me?.kind != 'team') bad('Sign in first', 401);
-    const b = Buffer.from(await req.arrayBuffer()); if (b.length > 2e6) bad('That photo is too large.', 413); if (b.readUInt16BE(0) != 0xffd8) bad('Use a JPEG photo.');
-    const id = randomBytes(16).toString('hex'); await q(`insert into photos(id,mime,data) values($1,'image/jpeg',decode($2,'base64'))`, [id, b.toString('base64')]); return J({ id });
+    const b = Buffer.from(await req.arrayBuffer()); if (b.length > 2e6) bad('That photo is too large.', 413); const mime = b.readUInt16BE(0) == 0xffd8 ? 'image/jpeg' : b.readUInt32BE(0) == 0x89504e47 ? 'image/png' : bad('Use a JPEG or PNG picture.');
+    const id = randomBytes(16).toString('hex'); await q(`insert into photos(id,mime,data) values($1,$3,decode($2,'base64'))`, [id, b.toString('base64'), mime]); return J({ id });
   }
   const b = post ? await req.json().catch(() => ({})) : {};
   if (post && p == '/enter') {
@@ -140,7 +141,7 @@ async function route(req) {
   if (p == '/data') return J(await data(me));
   if (post && p == '/save') { await save(me, b); return J({ ok: 1 }); }
   if (me.kind != 'team') bad('Not allowed', 403);
-  if (p == '/photos') return J(await rows('select id from photos order by created_at'));
+  if (p == '/photos') return J(await rows('select id,mime from photos order by created_at'));
   if (p == '/team') return J(await rows('select id,full_name as name,role,active,password_hash is not null as ready from users order by created_at,full_name'));
   if (post && me.role != 'admin') bad('Only an admin can do that.', 403);
   if (post && p == '/invite') {
