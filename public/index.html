@@ -58,7 +58,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 <button class="rb" data-a="d" data-n="msgs" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg><span class="bdg" id="bell"></span></button>
 <button id="sky" data-a="theme" aria-label="Switch between day and night"><b></b><i></i></button>
 </header>
-<button id="fab" data-a="add" aria-label="Add something new" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="fab" hidden data-a="add" aria-label="Add something new" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav id="dock" aria-label="Sections"></nav>
 
 <style>
@@ -414,7 +414,7 @@ document.addEventListener('change',e=>{if(e.target.id!='pst'||!(e.target.value>=
 function draw(){const k=S.role=='agent'?S.view:S.role=='guest'&&S.join?'join':S.role,h=V[k]();if(h!==last&&!dragging&&!pdrag?.on&&document.activeElement?.id!='cptn'){const x=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft),f=document.activeElement?.closest?.('#view')?[document.activeElement.dataset.a,document.activeElement.dataset.id]:null;$('#view').innerHTML=h;last=h;if(k=='plan')plAfter();document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=x[i]||0);if(f?.[0])[...$('#view').querySelectorAll('[data-a="'+f[0]+'"]')].find(e=>e.dataset.id===f[1])?.focus({preventScroll:true})}
  const due=queue().filter(x=>x.state=='due').length,DK=S.role=='agent'?[['home','Home','home'],['trips','Trips','case'],['send','Send','send'],['provs','Providers','store'],['profile','Profile','user']]:S.role=='guest'&&!S.join?[['today','Today','home'],['trip','Trip','case'],['pack','Packing','bag']]:[],cur=S.role=='guest'?S.gv:/^(trip|plan)$/.test(S.view)?'trips':S.view;
  const dh=DK.map(k=>`<button data-a="${S.role=='guest'?'gv':'go'}" data-n="${k[0]}" aria-label="${k[1]}"${k[0]==cur?' aria-current="page"':''}>${ic(k[2])}<span>${k[1]}</span>${k[0]=='send'&&due&&cur!='send'?`<em class="bdg" style="font-style:normal">${due}</em>`:''}</button>`).join('')+(S.role=='guest'&&!S.join?`<a target="_blank" rel="noopener" aria-label="Message my concierge" href="${esc(wa(set().wa,`Hello ${set().agency}, I have a question about ${trip().title}. `))}">${ic('chat')}</a>`:'');if($('#dock')._h!==dh){$('#dock').innerHTML=dh;$('#dock')._h=dh}
- H.classList.toggle('noag',S.role!='agent');$('#bt').textContent=trip().title;$('#bs').textContent=S.role=='agent'?'Current trip':S.role=='guest'?'Guest view':'Provider view';if(S.role=='agent'&&S.view=='send')paint();
+ H.classList.toggle('noag',S.role!='agent');$('#fab').hidden=S.role!='agent';$('#bt').textContent=trip().title;$('#bs').textContent=S.role=='agent'?'Current trip':S.role=='guest'?'Guest view':'Provider view';if(S.role=='agent'&&S.view=='send')paint();
  rail();const d=$('#dw');if(d.open&&dn&&!dn[2]&&!pnD&&!d.querySelector('input:focus,textarea:focus')&&!['edit','review','photo','invite','changes'].includes(dn[0]))fillD();if($('#sp').open)spot(sid,1);if($('#ad').open&&!adDirty)admin()}
 
 /* ---------- fold menu ---------- */
