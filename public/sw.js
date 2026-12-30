@@ -1,5 +1,5 @@
 // Keeps the last copy of the trip on the device, so it opens without signal.
-const C = 'z365-17', D = 'z365-data', SHELL = ['/', '/media/logo365.png', '/media/falls.jpg', '/media/safari.jpg', '/media/dining.jpg', '/media/stay.jpg', '/media/cruise.jpg', '/lib/jspdf.js', '/lib/qrcode.js'];
+const C = 'z365-18', D = 'z365-data', SHELL = ['/', '/media/logo365.png', '/media/falls.jpg', '/media/safari.jpg', '/media/dining.jpg', '/media/stay.jpg', '/media/cruise.jpg', '/lib/jspdf.js', '/lib/qrcode.js'];
 addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x != C && x != D).map(x => caches.delete(x)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
