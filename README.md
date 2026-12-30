@@ -7,3 +7,10 @@ Trip planner, guest companion and supplier confirmations for Zim365 Travel.
 - `db/` holds the database structure.
 
 This repository is public. Guest details, phone numbers and passwords live only in the database: never commit them here.
+
+## Enquiries, quotations, payments and operators
+`db/005-business.sql` adds enquiries, bills (quotation, invoice, receipt), payments, checklists, opt-in client location and operator logins.
+- Public enquiry form: `/#enquire`, or `/#enquire-<operator id>` for one operator.
+- Operators see only their own trips and everything attached to them. The rule is enforced in `api-neon/index.mjs` (`mine`, `operatorCheck`).
+- Clients see only bills made out to them, never drafts. Payment slips are private to that client and the team.
+- Location keeps one latest place per client, only while they share it.
