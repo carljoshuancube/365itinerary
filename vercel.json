@@ -4,16 +4,61 @@
   "buildCommand": null,
   "installCommand": null,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://br-rapid-boat-bhld93gh-api.compute.c-10.eu-central-1.aws.neon.tech/:path*" },
-    { "source": "/_blob/:id", "destination": "https://br-rapid-boat-bhld93gh-api.compute.c-10.eu-central-1.aws.neon.tech/photo/:id" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://br-rapid-boat-bhld93gh-api.compute.c-10.eu-central-1.aws.neon.tech/:path*"
+    },
+    {
+      "source": "/auto/:path*",
+      "destination": "https://br-rapid-boat-bhld93gh-auto.compute.c-10.eu-central-1.aws.neon.tech/auto/:path*"
+    },
+    {
+      "source": "/_blob/:id",
+      "destination": "https://br-rapid-boat-bhld93gh-api.compute.c-10.eu-central-1.aws.neon.tech/photo/:id"
+    }
   ],
   "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-      { "key": "X-Frame-Options", "value": "DENY" },
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "no-referrer" }
-    ] },
-    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/g/:t([\\w-]{16,80})",
+      "destination": "/#g-:t",
+      "permanent": false
+    },
+    {
+      "source": "/s/:t([\\w-]{16,80})",
+      "destination": "/#s-:t",
+      "permanent": false
+    }
   ]
 }
