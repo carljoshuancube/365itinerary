@@ -16,6 +16,7 @@ This repository is public. Guest details, phone numbers and passwords live only 
 - Location keeps one latest place per client, only while they share it.
 
 ## Automatic messages, live flights and the Android app
+Switched off since 30 Dec 2026: client location and live flights. The app shows simulated demos to the team instead; the database refuses real locations (see the end of `db/006-automatic.sql`).
 - `api-neon/auto.mjs` is a second Neon Function (`auto`), run every 5 minutes by a schedule trigger on `/tick`. It sends due WhatsApp messages with approved templates, takes replies on `/auto/hook`, and follows flights with Flightradar24. Tables: `db/006-automatic.sql`.
 - An admin connects both services in the app (Automatic messages, then Connect). Keys are stored encrypted and are never sent back to the browser.
 - `mobile/` is a small Android app around the web app. It keeps sharing a client's location with the screen off, only while they choose to, with a notice and a Stop button. GitHub Actions builds the test version.

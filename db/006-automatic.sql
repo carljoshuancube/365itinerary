@@ -4,3 +4,5 @@ create table wa_messages(id text primary key, dir text not null default 'out' ch
 create index on wa_messages(at desc); create index on wa_messages(phone, at desc);
 create table flight_live(item_id text primary key references itinerary_items(id) on delete cascade, state text, eta timestamptz, note text, alerted timestamptz, checked_at timestamptz not null default now());
 alter table connections enable row level security; alter table wa_messages enable row level security; alter table flight_live enable row level security;
+-- Client location is switched off for now (the app shows a demo). To allow it again: alter table locations drop constraint sharing_switched_off;
+alter table locations add constraint sharing_switched_off check(false) not valid;
